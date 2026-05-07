@@ -1,0 +1,60 @@
+name: Fraud Detection ML Pipeline CI/CD
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+  # Task 5: Intelligent Trigger for performance drop/drift
+  repository_dispatch:
+    types: [model_performance_low, data_drift_detected]
+
+jobs:
+  lint-and-test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v2
+      - name: Set up Python
+        uses: actions/setup-python@v2
+        with:
+          python-version: '3.9'
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+      - name: Lint with flake8
+        run: flake8 . --count --select=E9,F63,F7,F82 --show-source --statistics
+      - name: Run unit tests with pytest
+        run: pytest tests/
+
+  build-and-package:
+    needs: lint-and-test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v2
+      - name: Build Docker Image for Inference API
+        run: |
+          # Stage 2: Build & Tag
+          docker build -t fraud-detection-api:${{ github.sha }} .
+          docker tag fraud-detection-api:${{ github.sha }} fraud-detection-api:latest
+
+  deploy-and-trigger:
+    needs: build-and-package
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v2
+      - name: Set up Python
+        uses: actions/setup-python@v2
+        with:
+          python-version: '3.11'
+      - name: Install KFP
+        run: pip install kfp
+      - name: Compile Kubeflow Pipeline
+        run: |
+          # Stage 3: Continuous Deployment
+          python src/fraud_detection_pipeline.py
+      - name: Deploy Updated Model Service
+        run: |
+          echo "Deploying updated model service to production..."
+          # Here you would use kubectl apply or helm upgrade
+          # kubectl set image deployment/fraud-api fraud-api=fraud-detection-api:${{ github.sha }}

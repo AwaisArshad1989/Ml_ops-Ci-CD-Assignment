@@ -1,0 +1,13 @@
+[flake8]
+exclude = 
+    .venv,
+    __pycache__,
+    build,
+    dist,
+    *.pyc,
+    *.egg-info,
+    .git,
+    .tox,
+    .github
+max-line-length = 120
+extend-ignore = E203

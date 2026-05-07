@@ -1,0 +1,34 @@
+groups:
+  - name: FraudDetectionAlerts
+    rules:
+      # A. System-Level: Latency Spike
+      - alert: HighLatency
+        expr: api_request_duration_seconds_sum / api_request_duration_seconds_count > 0.5
+        for: 1m
+        labels:
+          severity: warning
+        annotations:
+          summary: "High API Latency on {{ $labels.instance }}"
+          description: "Average latency is above 500ms."
+
+      # B. Model-Level: Recall Drop (CRITICAL)
+      - alert: FraudRecallLow
+        expr: model_fraud_recall < 0.8
+        for: 5m
+        labels:
+          severity: critical
+          trigger_cicd: "true"
+        annotations:
+          summary: "Fraud Recall dropped below 80%"
+          description: "The model is missing too many fraud cases. Triggering automated retraining."
+
+      # C. Data-Level: Drift Detected
+      - alert: DataDriftDetected
+        expr: data_drift_score > 0.5
+        for: 2m
+        labels:
+          severity: warning
+          trigger_cicd: "true"
+        annotations:
+          summary: "Significant Data Drift detected"
+          description: "Feature distributions have shifted. Automated retraining recommended."
